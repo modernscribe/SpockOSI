@@ -1,0 +1,26 @@
+[package]
+name = "spock"
+version = "1.0.0"
+edition = "2021"
+authors = ["Light Ship Engineering Division"]
+description = "SPOCK - Light Ship Helm Controller for Paracletic Warp Systems"
+keywords = ["helm", "warp", "paracletic", "lightship"]
+license = "Proprietary"
+
+[dependencies]
+macroquad = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[[bin]]
+name = "spock"
+path = "src/main.rs"
+
+[[bin]]
+name = "spock-headless"
+path = "src/headless.rs"

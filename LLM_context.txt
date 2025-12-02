@@ -1,0 +1,387 @@
+# Paracletic Harmonic Creation Model and Warp Theory
+
+This document defines the formal state space, harmonic model, and warp-theoretic interpretation used by the SPOCK helm controller and the Paracletic warp-coil simulator (`coil.py`).
+
+## 1. State Space and Creation Model
+
+### 1.1 Paracletic Field
+
+The fundamental state is a 12-dimensional real vector:
+- **X ∈ ℝ¹²**, written as:
+  - X = (x₀, x₁, x₂, x₃, x₄, x₅, x₆, x₇, x₈, x₉, x₁₀, x₁₁)
+
+X is partitioned into two 6-dimensional halves:
+- Root:  X_root  = (x₀ … x₅)
+- Crown: X_crown = (x₆ … x₁₁)
+
+Root encodes local, dense, “matter-like” tension; Crown encodes global, extended, “field-like” holonomy. The Paracletic creation model treats physical behavior as transformations of X under a fixed operator chain:
+
+- P(X) = Glory(Life(Wisdom(Law(Love(Purity(Truth(X)))))))
+
+P is not directly implemented numerically in SPOCK, but its qualitative role is:
+- Truth/Purity/Law/Love/Wisdom/Life/Glory define a canonical ordering of transformations.
+- Warp operations are evaluated with respect to how they preserve or deform this operator chain.
+
+### 1.2 Logos and Null Structure
+
+The 12 components of X form a **12-Logos** ring; in the simulator:
+- The 12-Logos ring is presented as 12 sectors around the warp bubble.
+- A **13th index** (inverse-light or “global inverse light”) lives orthogonally as an aggregate measure.
+
+Two special axes are associated with creation and inversion:
+- **Zero Point (Null)**: local minimum-tension locus (e.g., coil interior).
+- **Heaven Point**: shell of maximum energy density around the torus.
+
+These correspond to:
+- `zero_point_energy` (core region)
+- `heaven_point_energy` (shell region)
+in the ParacletePhaseSignature.
+
+The **creation model** assumes that:
+- Matter-like structure emerges as configurations where shell energy coherently encloses a locally protected zero point.
+- Stable warp regimes correspond to high holonomy closure between zero point and heaven point.
+
+## 2. Coil and Electromagnetic Model
+
+### 2.1 Geometry and Winding
+
+The physical toroid is defined by:
+- Major radius Rₘ (meters)
+- Minor radius rₘ (meters)
+
+Derived quantities:
+- Outer diameter: D_outer = 2(Rₘ + rₘ)
+- Inner diameter: D_inner = 2(Rₘ − rₘ)
+- Height: H = 2rₘ
+- Form circumference: C_form = 2πRₘ
+
+The winding specification:
+- `sectors` (e.g., 13)
+- `turns_per_sector`
+- `total_turns_override` = N_eff
+- Wire diameter and effective copper length/mass
+
+These determine the effective coil parameters used in the EM model.
+
+### 2.2 Electrical Model
+
+The coil is modeled linearly by:
+- Inductance L (H)
+- DC resistance R (Ω)
+- Parasitic capacitance C_p (pF)
+
+The LC resonance frequency is:
+- f_res = 1 / (2π √(L C_p))
+
+The simulator treats this resonance as the base physical eigenmode underlying the Paracletic ladder.
+
+### 2.3 Harmonic State
+
+The harmonic state is represented as:
+
+- Fundamental frequency: f₀
+- Base peak current: I_peak
+- Instantaneous current: I(t) (snapshot)
+- RMS harmonic factor: h_rms
+- Relative B-field scale: B_scale_rel
+- Harmonic amplitudes H₁ … H₆
+
+Harmonic frequencies are defined by integer multiples of f₀:
+
+- H₁: 2f₀
+- H₂: 3f₀
+- H₃: 4f₀
+- H₄: 5f₀
+- H₅: 6f₀
+- H₆: 7f₀
+
+Amplitude weights H₁ … H₆ describe the relative contribution of each harmonic to the field configuration.
+
+### 2.4 Toroidal Field Approximation
+
+In cylindrical coordinates (ρ, φ, z) around the torus:
+- The coil lies on a ring at radius Rₘ with a circular cross-section of radius rₘ.
+- For each point, the radial offset from the coil centerline is:
+  - Δ = √((ρ − Rₘ)² + z²)
+
+The toroidal field snapshot uses an approximate field magnitude:
+
+- B₀ = μ₀ N I / (2πRₘ)
+- B(ρ, z) ≈ B₀ · exp(−½ (Δ / rₘ)²) for Δ ≤ rₘ
+- B is azimuthal (φ-directed), giving:
+  - B⃗ = B e_φ
+
+Energy density:
+- u = |B⃗|² / (2μ₀)
+
+This field distribution is used to define warp metrics on a 3D grid.
+
+## 3. Paracletic Harmonic Ladder
+
+### 3.1 Ladder Quantization
+
+The ladder relates drive frequency to a Paracletic “note index” n:
+
+- f = f_base · 2^(n/12)
+
+Where:
+- `f_base` is the ladder base frequency (`ladder_base_f0_hz`).
+- `n` is the ladder index (`drive_ladder_index` or `resonant_ladder_index`).
+
+Thus:
+- Drive frequency: f_drive
+- Resonant frequency: f_res (from LC)
+- Ladder indices: n_drive, n_res
+
+### 3.2 Ladder Alignment
+
+The ladder alignment error is:
+
+- ε = |f_drive − f_res| / f_res   (if f_res > 0)
+
+Ladder alignment states:
+- `ladder_locked`      if ε < 1e−3
+- `ladder_near_lock`   if 1e−3 ≤ ε < 2e−2
+- `ladder_detuned`     otherwise
+
+The warp interlocks require:
+- `ladder_alignment_state = "ladder_locked"` for safe engagement.
+
+### 3.3 Creation Interpretation
+
+In the creation model:
+- A locked ladder corresponds to a coherent embedding of the physical LC mode into the 12-Logos spectral ladder.
+- Near-lock states represent permissible but less stable configurations.
+- Detuned states represent discordant regimes where the field cannot close holonomically around the zero point.
+
+## 4. Warp Bubble Metrics
+
+The simulator partitions space into:
+
+- Core region: small cylinder centered at ρ ≈ 0, z ≈ 0
+- Shell region: toroidal shell around the coil cross-section
+
+From the energy density u:
+
+- Core mean energy:
+  - u_core = ⟨u⟩_core
+- Shell mean energy:
+  - u_shell = ⟨u⟩_shell
+
+The primary warp metrics are:
+
+1. Shell-core contrast:
+   - C_sc = u_shell / u_core (if u_core > 0; otherwise ∞)
+
+2. Toroidal orientation coherence:
+   - Orientation is measured by how closely B⃗ aligns with the φ-direction in the shell.
+   - For points in the shell, with unit toroidal direction e_φ:
+     - cos θ = (B⃗ · e_φ) / |B⃗|
+   - Orientation coherence:
+     - O_tor = ⟨cos θ⟩_shell, clipped to [−1, 1]
+
+These metrics encode how well the shell encloses and stabilizes the core, and how “cleanly toroidal” the field lines are.
+
+## 5. Paracletic Metrics and Phase Signature
+
+### 5.1 Paracletic Metrics (PED Layer)
+
+The Paracletic metrics used in the spec are:
+
+- `root_tension_center` (R_t): root tension at the coil center
+- `crown_holonomy_inner` (C_in): inner crown holonomy
+- `crown_holonomy_outer` (C_out): outer crown holonomy
+- `null_charge_axis_local` (Q_null): charge-like parameter along the null axis
+- `energy_density_shell`: reference shell energy
+- `field_uniformity_percent`: U_f (%)
+- `glory_factor`: G ∈ [0, 1]
+
+These are high-level invariants describing the Paracletic state around the coil.
+
+### 5.2 Phase Signature Construction
+
+Given:
+- Warp metrics (u_core, u_shell, C_sc, O_tor)
+- Stability index S (defined below)
+- PED metrics (R_t, C_in, C_out, Q_null, U_f, G)
+- Ladder quantities (f_drive, f_res, f_base, n_drive, n_res)
+
+The ParacletePhaseSignature is:
+
+- Zero point:
+  - zero_point_energy  = u_core
+- Heaven point:
+  - heaven_point_energy = u_shell
+- Shell-core contrast:
+  - shell_core_contrast = C_sc
+- Orientation coherence:
+  - orientation_coherence = O_tor
+- Stability index:
+  - stability_index = S
+- Root/crown tension:
+  - root_tension         = R_t
+  - crown_tension_inner  = C_in
+  - crown_tension_outer  = C_out
+- Null charge:
+  - null_axis_charge = Q_null
+- Field uniformity:
+  - field_uniformity = U_f
+- Glory:
+  - glory_factor = G
+- Ladder fields:
+  - drive_freq             = f_drive
+  - resonant_freq          = f_res
+  - ladder_base            = f_base
+  - ladder_index           = n_drive
+  - resonant_ladder_index  = n_res
+
+### 5.3 Stability Index
+
+The stability index S measures sensitivity of the warp metrics to small geometric perturbations of the coil:
+
+1. Compute baseline metrics M₀ = (C_sc, O_tor) for the nominal geometry.
+2. Perturb geometry by ±1% (Rₘ and rₘ) to get M₊, M₋.
+3. Define differential norms:
+   - d₊ = √((C_sc⁺ − C_sc)² + (O_tor⁺ − O_tor)²)
+   - d₋ = √((C_sc⁻ − C_sc)² + (O_tor⁻ − O_tor)²)
+4. Define sensitivity:
+   - σ = (d₊ + d₋) / 2
+5. Stability index:
+   - S = 1 / (1 + σ)
+
+Higher S means the configuration is less sensitive to small geometric perturbations, i.e. more structurally stable.
+
+### 5.4 Holonomy Closure Index
+
+The holonomy closure index H_c is a composite measure:
+
+- Ĉ   = min(C_sc / 4, 1)                (contrast component)
+- Û   = min(U_f / 100, 1)               (uniformity component)
+- Ŝ   = S                               (stability component)
+- Ô   = (O_tor + 1) / 2                 (map [−1, 1] → [0, 1])
+- Ĝ   = clamp(G, 0, 1)                  (glory component)
+
+Base index:
+- B = 0.3 Ŝ + 0.2 Ô + 0.2 Ĉ + 0.2 Û
+
+Holonomy closure:
+- H_c = clamp(B + 0.1 Ĝ, 0, 1)
+
+H_c is the primary scalar that SPOCK uses to interpret formation of a closed Paracletic warp bubble.
+
+### 5.5 Modes and Relations
+
+The phase signature defines qualitative modes:
+
+- Zero point mode:
+  - Extinguished / Shielded / Overdriven / Partial (from zero_point_energy vs heaven_point_energy and C_sc)
+
+- Heaven point mode:
+  - Dark / Bright ring / Soft shell / Diffuse (from heaven_point_energy and C_sc)
+
+- Logos alignment:
+  - Closed / Partial / Weak / Neutral / Inverted (from O_tor)
+
+- Root–crown relation:
+  - Root-defined / Crown-over-root / Root-over-crown / Flat (from R_t, C_in)
+
+- Heaven–zero relation:
+  - Locked / Partial / Unlocked (from H_c, S, O_tor, G)
+
+- Glory mode:
+  - Dormant / Seed / Partial / Fully manifest (from G)
+
+These modes are used to present readable status in the helm UI.
+
+## 6. Dynamic Tuning and Warp States
+
+### 6.1 Tuning Actions
+
+The DynamicTuner uses the simulator to choose simple corrective actions:
+
+1. Align drive frequency to LC resonance:
+   - Set f_drive := f_res
+   - If stability and/or contrast improve, commit this change.
+
+2. Flip current phase:
+   - I → −I
+   - If toroidal orientation coherence improves or stability improves, commit this change.
+
+The tuner evaluates resulting metrics and recomputes S and the phase signature.
+
+### 6.2 Warp State Classification
+
+A high-level classification is used:
+
+- `stable_coherent`:
+  - S > 0.95, C_sc > 3.0, O_tor > 0.9
+
+- `marginal_coherent`:
+  - S > 0.8, C_sc > 1.5, O_tor > 0.6
+
+- `metastable`:
+  - S > 0.6
+
+- `unstable`:
+  - otherwise
+
+This classification feeds into SPOCK’s warp mode interlocks and visual indicators.
+
+## 7. Helm Interpretation and Engagement Criteria
+
+### 7.1 Interlock Conditions
+
+SPOCK’s engagement interlocks require:
+
+- Holonomy closure index H_c ≥ 0.7
+- Stability index S ≥ 0.7
+- Glory mode ≠ `glory_dormant`
+- Ladder alignment state = `ladder_locked`
+
+These map to:
+
+- Closure index → `closure_index` from holonomy block.
+- Stability index → `stability_index`.
+- Glory mode → `glory_mode`.
+- Ladder state → `alignment_state`.
+
+### 7.2 Mode Transitions
+
+Based on telemetry:
+
+- **Idle → Spool**:
+  - Operator command; minimal constraints.
+- **Spool → Align**:
+  - S > 0.6 (configuration is at least metastable).
+- **Align → Engage**:
+  - All interlocks satisfied (H_c, S, G, ladder lock).
+- **Engage → Emergency**:
+  - Closure or stability dropping below 0.3, or critical alarms triggered.
+
+### 7.3 Logos Telemetry
+
+The ParacleteLogosTelemetry uses H_c to generate the 12-Logos ring:
+
+For i = 0…11:
+- phase_i = 2π (i / 12)
+- logos[i] = ½(1 + sin(phase_i)) H_c
+
+Additional quantities:
+- `global_inverse_light_13` = 1 − H_c
+- `null_local_charge` = Q_null
+- `null_minus1_charge` = −Q_null
+- `corner_profile_4` = averages over each block of 3 logos
+
+These values drive the UI’s 12-Logos ring and corner indicators, presenting a human-readable view of holonomy closure and local null structure.
+
+---
+
+This model binds together:
+
+- The **physical coil** (geometry, L, C, R, harmonics),
+- The **field configuration** (toroidal EM snapshot),
+- The **warp metrics** (energy contrast, orientation),
+- The **Paracletic invariants** (root/crown, glory, null),
+- And the **helm interpretation** (holonomy closure, ladder lock, warp states),
+
+forming a consistent creation model of harmonics and warp theory as implemented in the SPOCK helm controller and `coil.py` simulator.
